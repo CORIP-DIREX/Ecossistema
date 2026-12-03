@@ -1,0 +1,62 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: #eeeeee; color: #202124;
+  font: 13px/1.4 Roboto, Arial, Helvetica, sans-serif;
+}
+.pagina {
+  max-width: 1200px; margin: 24px auto; background: #fff;
+  border: 1px solid #c9c9c9; border-radius: 4px; min-height: 90vh;
+}
+.cabecalho {
+  background: #eeeeee; border-bottom: 1px solid #9e9e9e;
+  border-radius: 4px 4px 0 0; padding: 22px 48px;
+}
+.cabecalho h1 { margin: 0; font-size: 38px; font-weight: 700; letter-spacing: -.3px; }
+
+.controles { display: flex; align-items: flex-start; gap: 40px; padding: 0 40px; flex-wrap: wrap; }
+.periodo {
+  background: #fff; border-radius: 0 0 4px 4px; min-width: 258px; padding: 14px 18px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+}
+.periodo select {
+  width: 100%; border: 0; background: transparent; font: inherit; font-size: 14px;
+  padding: 8px 4px; cursor: pointer;
+}
+.intervalo { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+.intervalo input { font: inherit; padding: 3px; border: 1px solid #ccc; border-radius: 3px; }
+.dados-ate { font-size: 16px; margin: 22px 0 0; }
+.dados-ate strong { font-weight: 400; }
+.botao {
+  margin: 18px 0 0 auto; padding: 8px 16px; border: 1px solid #1a73e8; border-radius: 4px;
+  background: #1a73e8; color: #fff; font: inherit; font-weight: 500; cursor: pointer;
+}
+.botao:disabled { background: #9bbcf0; border-color: #9bbcf0; cursor: default; }
+
+.tabela-area { padding: 60px 40px 40px; }
+.status { margin: 0 0 8px; color: #5f6368; min-height: 18px; }
+.status.erro { color: #c5221f; }
+.tabela-rolagem { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th, td { padding: 0 8px; height: 29px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+thead th {
+  background: #e8f0fe; height: 66px; text-align: left; font-weight: 700; font-size: 13px;
+  white-space: normal; line-height: 1.15; cursor: pointer; user-select: none; vertical-align: middle;
+}
+thead th:hover { background: #dbe6fb; }
+th.num, td.num { text-align: right; }
+th .seta { display: block; font-size: 9px; text-align: right; }
+th.idx, td.idx { width: 32px; color: #5f6368; cursor: default; }
+tbody tr:nth-child(even) { background: #f8f9fa; }
+tbody tr:hover { background: #eef3fd; }
+td a { color: #202124; }
+td .nulo { color: #202124; }
+tfoot td { font-weight: 700; font-size: 12px; height: 32px; }
+
+.paginacao { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 4px; }
+.paginacao button {
+  border: 0; background: none; font-size: 24px; line-height: 1; padding: 0 8px; cursor: pointer; color: #202124;
+}
+.paginacao button:disabled { color: #c4c4c4; cursor: default; }
+
+.visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
