@@ -44,4 +44,7 @@ COLUNAS_SAIDA = [
     "alcance", "interacoes", "repercussao_composta",
 ]
 
+# Colunas de proposição em que o valor "Múltiplos" (post ligado a várias proposições) é descartado -> null.
+COLUNAS_SEM_MULTIPLOS = ["Prop 1 - Ident.", "Prop 2 - Ident."]
+
 LIMITE_DATAS_INVALIDAS = 0.05  # acima de 5% das linhas com data ilegível, a transformação falha

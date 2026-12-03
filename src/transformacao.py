@@ -1,9 +1,10 @@
-"""Transformação mínima: os dados são crus, exceto quatro pontos.
+"""Transformação mínima: os dados são crus, exceto cinco pontos.
 
 1. `01 - Data` vem por extenso (`11 de dezembro de 2024`) -> ISO `2024-12-11` (filtro de período).
 2. Números podem vir formatados em pt-BR (`17.500,00`) -> número.
 3. `Repercussão Composta` não existe pronta na planilha -> calculada com `config.PESOS_REPERCUSSAO`.
 4. `Mtrc/Calc - Interações` vazia ou `null` -> 0 (pedido da equipe; as demais colunas seguem `null`).
+5. `Prop 1/2 - Ident.` com o valor `Múltiplos` -> `null` (pedido da equipe).
 
 O resto (rede, links, descrição, proposições, alcance, interações) passa como está.
 Célula vazia vira `None` (null no JSON), nunca 0, salvo Interações (ponto 4). Não deduplica: espelha a planilha linha a linha.
@@ -11,6 +12,7 @@ Célula vazia vira `None` (null no JSON), nunca 0, salvo Interações (ponto 4).
 import csv
 import io
 import re
+import unicodedata
 
 from prefect import task
 
@@ -32,6 +34,18 @@ class ErroTransformacao(ValueError):
 def _texto(valor: str) -> str | None:
     valor = (valor or "").strip()
     return valor or None
+
+
+def _sem_acento(texto: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", texto) if unicodedata.category(c) != "Mn")
+
+
+def _ident_proposicao(valor: str) -> str | None:
+    """Texto da coluna de proposição; `Múltiplos` (em qualquer caixa/acento) vira None."""
+    texto = _texto(valor)
+    if texto is not None and _sem_acento(texto).casefold() == "multiplos":
+        return None
+    return texto
 
 
 def _data_iso(valor: str) -> str | None:
@@ -118,7 +132,8 @@ def transformar_csv(texto: str) -> list[list]:
         componentes = {c: _numero(valor(c)) for c in config.PESOS_REPERCUSSAO}
         linhas.append([
             data,
-            *(_texto(valor(c)) for c in config.COLUNAS_TEXTO),
+            *((_ident_proposicao if c in config.COLUNAS_SEM_MULTIPLOS else _texto)(valor(c))
+              for c in config.COLUNAS_TEXTO),
             componentes["Mtrc - Alcance"],
             _numero_ou_zero(valor(config.COLUNA_INTERACOES)),  # regra da equipe: vazio/null = 0
             _repercussao_composta(componentes),

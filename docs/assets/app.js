@@ -23,14 +23,14 @@
   const SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
 
   // Regras só do DOWNLOAD (a tabela da tela mostra tudo):
-  //  - Bluesky fica de fora;
+  //  - só entram as redes de REDES_NO_DOWNLOAD (Bluesky, Kwai, Linkedin, Pinterest ficam de fora);
   //  - Instagram cujo link é de Stories (começa com número, ex.: 18227207125168375 ou 1,79259E+16).
   //    Links https://www.instagram.com/p|reel|tv/... e linhas com data no lugar do link ficam.
-  const REDE_EXCLUIDA = "bluesky";
+  const REDES_NO_DOWNLOAD = new Set(["facebook", "instagram", "rede x", "threads", "tiktok", "youtube"]);
   const LINK_STORIES = /^\d+([.,]\d+)?(e\+?\d+)?$/i;
   const entraNoDownload = (l) => {
     const rede = (l[estado.pos.rede] || "").trim().toLowerCase();
-    if (rede === REDE_EXCLUIDA) return false;
+    if (!REDES_NO_DOWNLOAD.has(rede)) return false;
     if (rede === "instagram" && LINK_STORIES.test((l[estado.pos.link] || "").trim())) return false;
     return true;
   };
@@ -392,7 +392,7 @@
     try {
       const colunas = COLUNAS.map((c) => ({ ...c, pos: estado.pos[c.id] }));
       const linhas = estado.linhas.filter(entraNoDownload);
-      if (linhas.length === 0) throw new Error("nenhuma linha restou após excluir Bluesky e Stories do Instagram");
+      if (linhas.length === 0) throw new Error("nenhuma linha restou após as exclusões (outras redes e Stories do Instagram)");
       const blob = await window.gerarXLSX(colunas, linhas, "Extração");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);

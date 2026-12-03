@@ -1,6 +1,6 @@
 import pytest
 
-from src.transformacao import (ErroTransformacao, _data_iso, _numero, _repercussao_composta,
+from src.transformacao import (ErroTransformacao, _ident_proposicao, _data_iso, _numero, _repercussao_composta,
                                transformar_csv)
 
 CABECALHO = ("Post - Link,Post - Descrição,Prop 1 - Ident.,Prop 2 - Ident.,Rede Local Post,01 - Data,"
@@ -65,3 +65,11 @@ def test_interacoes_vazia_vira_zero_e_demais_seguem_null():
     linhas = transformar_csv(csv)
     assert [l[8] for l in linhas] == [0, 0]        # interações
     assert [l[7] for l in linhas] == [1000, None]  # alcance continua null
+
+
+@pytest.mark.parametrize("entrada,esperado", [
+    ("Múltiplos", None), ("MULTIPLOS", None), (" múltiplos ", None),
+    ("PL 1/2025", "PL 1/2025"), ("", None),
+])
+def test_ident_proposicao_descarta_multiplos(entrada, esperado):
+    assert _ident_proposicao(entrada) == esperado

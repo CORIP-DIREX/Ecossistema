@@ -15,7 +15,7 @@ Réplica leve, para exportação, da tabela do Looker Studio "Extração Dados R
 |---|---|---|
 | 01 - Data | `01 - Data`, por extenso (`11 de dezembro de 2024`) | → ISO `2024-12-11` (filtro de período) |
 | 02 - Rede, Rede Local Post, Post - Link, Post - Descrição | mesmas colunas | crus |
-| Prop 1 - Ident., Prop 2 - Ident. | mesmas colunas | crus (vazio → `null`) |
+| Prop 1 - Ident., Prop 2 - Ident. | mesmas colunas | crus (vazio → `null`); o valor **`Múltiplos` é descartado → `null`** (pedido da equipe; `config.COLUNAS_SEM_MULTIPLOS`) |
 | Mtrc - Alcance | `Mtrc - Alcance` | cru (número) |
 | Mtrc/Calc - Interações | `Mtrc/Calc - Interações` | a planilha já calcula; **vazio ou `null` vira 0** (pedido da equipe) |
 | Repercussão Composta | **não existe pronta** | calculada no pipeline |
@@ -36,7 +36,7 @@ Célula vazia é `null`, nunca 0 (única exceção: Interações). Na tela apare
 - Lê `manifest.json` e baixa só os meses do período escolhido ("Todo o período" baixa tudo, ~29 MB, ou ~8 MB com o gzip do Pages).
 - Tabela ordenável (padrão: Repercussão Composta decrescente, vazios no fim), 100 linhas por página, "Total geral" sobre o período inteiro.
 - **Exportar XLSX** (`assets/xlsx.js`): gerado no navegador, sem biblioteca (ZIP + Open XML, compactado com `CompressionStream`). Leva as linhas filtradas, na ordem da tela. Datas viram data do Excel (`dd/mm/aaaa`), números ficam numéricos, vazio fica célula vazia, cabeçalho congelado com filtro. Texto vazio sai como `null`, igual à tela; número e data vazios ficam em branco. Texto vai como string inline, então `=...` nunca vira fórmula.
-- **Exclusões só no download** (a tela mostra tudo; regras em `entraNoDownload`, `assets/app.js`): rede **Bluesky**; e **Instagram** cujo link é de Stories (começa com número, como `18227207125168375` ou `1,79259E+16`). Links `instagram.com/p/`, `/reel/` e `/tv/` ficam, assim como as linhas de Instagram com data no lugar do link.
+- **Exclusões só no download** (a tela mostra tudo; regras em `entraNoDownload`, `assets/app.js`): só entram as redes **Facebook, Instagram, Rede X, Threads, TikTok e YouTube** (`REDES_NO_DOWNLOAD`; Bluesky, Kwai, Linkedin e Pinterest ficam de fora); e do **Instagram** saem as linhas cujo link é de Stories (começa com número, como `18227207125168375` ou `1,79259E+16`). Links `instagram.com/p/`, `/reel/` e `/tv/` ficam, assim como as linhas de Instagram com data no lugar do link.
 - Contrato: cada linha é um array na ordem de `manifest.colunas` (`config.COLUNAS_SAIDA`). Mudou a ordem, muda o `app.js` junto.
 - Monta o DOM com `textContent` (sem `innerHTML`); links só `http(s)`.
 
