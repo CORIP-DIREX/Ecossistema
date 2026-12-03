@@ -22,6 +22,19 @@
   const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   const SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
 
+  // Regras só do DOWNLOAD (a tabela da tela mostra tudo):
+  //  - Bluesky fica de fora;
+  //  - Instagram cujo link é de Stories (começa com número, ex.: 18227207125168375 ou 1,79259E+16).
+  //    Links https://www.instagram.com/p|reel|tv/... e linhas com data no lugar do link ficam.
+  const REDE_EXCLUIDA = "bluesky";
+  const LINK_STORIES = /^\d+([.,]\d+)?(e\+?\d+)?$/i;
+  const entraNoDownload = (l) => {
+    const rede = (l[estado.pos.rede] || "").trim().toLowerCase();
+    if (rede === REDE_EXCLUIDA) return false;
+    if (rede === "instagram" && LINK_STORIES.test((l[estado.pos.link] || "").trim())) return false;
+    return true;
+  };
+
   const $ = (id) => document.getElementById(id);
   const fmtNum = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
   const fmtData = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -378,7 +391,9 @@
     botao.textContent = "Gerando…";
     try {
       const colunas = COLUNAS.map((c) => ({ ...c, pos: estado.pos[c.id] }));
-      const blob = await window.gerarXLSX(colunas, estado.linhas, "Extração");
+      const linhas = estado.linhas.filter(entraNoDownload);
+      if (linhas.length === 0) throw new Error("nenhuma linha restou após excluir Bluesky e Stories do Instagram");
+      const blob = await window.gerarXLSX(colunas, linhas, "Extração");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = `extracao_redes_${estado.ini || "inicio"}_a_${estado.fim || "fim"}.xlsx`;

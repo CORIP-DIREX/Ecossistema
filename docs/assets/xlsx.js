@@ -1,7 +1,8 @@
 /* Gerador mínimo de .xlsx (Office Open XML) sem dependências.
  * window.gerarXLSX(colunas, linhas, nomeAba) -> Promise<Blob>
  * colunas: [{ rotulo, largura, tipo: "data"|"num"|"link"|undefined, pos }]; linhas: arrays.
- * Texto vai como string inline (nunca é interpretado como fórmula). Compacta com
+ * Texto vai como string inline (nunca é interpretado como fórmula). Texto vazio sai como "null", igual à tela;
+ * número e data vazios ficam em branco. Compacta com
  * CompressionStream("deflate-raw") quando o navegador tem; senão grava sem compressão.
  */
 (() => {
@@ -26,7 +27,8 @@
   function letra(i) { let s = ""; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; }
   const serial = (isoData) => Date.UTC(+isoData.slice(0, 4), +isoData.slice(5, 7) - 1, +isoData.slice(8, 10)) / 864e5 + 25569;
 
-  // estilos: 0 padrão · 1 cabeçalho · 2 data · 3 inteiro (#.##0) · 4 decimal (#.##0,00)
+  // estilos: 0 padrão · 1 cabeçalho · 2 data · 3 inteiro (#.##0) · 4 decimal (#.##0,00) · 5 texto com quebra
+  // (o texto longo com quebra fica contido na célula: sem isso ele vaza por cima das células vazias vizinhas)
   const ESTILOS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts>
@@ -34,12 +36,13 @@
 <fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD7E6E8"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="5">
+<cellXfs count="6">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
 <xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left"/></xf>
 <xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
 <xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -97,14 +100,18 @@
       const r = i + 2, l = linhas[i];
       let celulas = "";
       for (let j = 0; j < nCol; j++) {
-        const c = colunas[j], v = l[c.pos];
-        if (v === null || v === undefined) continue;
+        const c = colunas[j];
+        let v = l[c.pos];
+        if (v === null || v === undefined) {
+          if (c.tipo === "num" || c.tipo === "data") continue;  // vazio: não quebra somas nem filtros de data
+          v = "null";                                           // texto: igual à tela
+        }
         const ref = `${letra(j)}${r}`;
         if (c.tipo === "data") celulas += `<c r="${ref}" s="2"><v>${serial(v)}</v></c>`;
         else if (c.tipo === "num") celulas += `<c r="${ref}" s="${Number.isInteger(v) ? 3 : 4}"><v>${v}</v></c>`;
-        else celulas += `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
+        else celulas += `<c r="${ref}"${c.id === "descricao" ? ' s="5"' : ""} t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
       }
-      corpo[i] = `<row r="${r}">${celulas}</row>`;
+      corpo[i] = `<row r="${r}" ht="15" customHeight="1">${celulas}</row>`;
     }
     const planilha = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">

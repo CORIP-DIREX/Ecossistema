@@ -17,7 +17,7 @@ Réplica leve, para exportação, da tabela do Looker Studio "Extração Dados R
 | 02 - Rede, Rede Local Post, Post - Link, Post - Descrição | mesmas colunas | crus |
 | Prop 1 - Ident., Prop 2 - Ident. | mesmas colunas | crus (vazio → `null`) |
 | Mtrc - Alcance | `Mtrc - Alcance` | cru (número) |
-| Mtrc/Calc - Interações | `Mtrc/Calc - Interações` | cru: a planilha já calcula |
+| Mtrc/Calc - Interações | `Mtrc/Calc - Interações` | a planilha já calcula; **vazio ou `null` vira 0** (pedido da equipe) |
 | Repercussão Composta | **não existe pronta** | calculada no pipeline |
 
 **Repercussão Composta** é um campo calculado do Looker. Na planilha as colunas equivalentes têm cabeçalho `#REF!` e só ~7% das linhas preenchidas. Fórmula conferida contra o Looker e contra essas linhas (erro 0):
@@ -26,7 +26,7 @@ Réplica leve, para exportação, da tabela do Looker Studio "Extração Dados R
 
 Os pesos ficam em `config.PESOS_REPERCUSSAO`. Componente vazio conta como 0; todos vazios → `null`.
 
-Célula vazia é `null`, nunca 0. Na tela aparece "null", como no Looker; no XLSX exportado sai célula vazia.
+Célula vazia é `null`, nunca 0 (única exceção: Interações). Na tela aparece "null", como no Looker; no XLSX exportado sai célula vazia.
 
 ## Front (`docs/`)
 
@@ -35,7 +35,8 @@ Célula vazia é `null`, nunca 0. Na tela aparece "null", como no Looker; no XLS
 - **Filtro de período** (formato do Looker): o botão "Selecionar período" abre um popup com menu de períodos prontos (Personalizado, Hoje, Ontem, 7/30/90 dias, Este mês, Mês passado, Este ano, 12 meses, Todo o período), dois calendários (Data inicial/final, com mês e ano selecionáveis) e Cancelar/Aplicar. Só Aplicar muda a tabela. Padrão: últimos 90 dias.
 - Lê `manifest.json` e baixa só os meses do período escolhido ("Todo o período" baixa tudo, ~29 MB, ou ~8 MB com o gzip do Pages).
 - Tabela ordenável (padrão: Repercussão Composta decrescente, vazios no fim), 100 linhas por página, "Total geral" sobre o período inteiro.
-- **Exportar XLSX** (`assets/xlsx.js`): gerado no navegador, sem biblioteca (ZIP + Open XML, compactado com `CompressionStream`). Leva as linhas filtradas, na ordem da tela. Datas viram data do Excel (`dd/mm/aaaa`), números ficam numéricos, vazio fica célula vazia, cabeçalho congelado com filtro. Texto vai como string inline, então `=...` nunca vira fórmula.
+- **Exportar XLSX** (`assets/xlsx.js`): gerado no navegador, sem biblioteca (ZIP + Open XML, compactado com `CompressionStream`). Leva as linhas filtradas, na ordem da tela. Datas viram data do Excel (`dd/mm/aaaa`), números ficam numéricos, vazio fica célula vazia, cabeçalho congelado com filtro. Texto vazio sai como `null`, igual à tela; número e data vazios ficam em branco. Texto vai como string inline, então `=...` nunca vira fórmula.
+- **Exclusões só no download** (a tela mostra tudo; regras em `entraNoDownload`, `assets/app.js`): rede **Bluesky**; e **Instagram** cujo link é de Stories (começa com número, como `18227207125168375` ou `1,79259E+16`). Links `instagram.com/p/`, `/reel/` e `/tv/` ficam, assim como as linhas de Instagram com data no lugar do link.
 - Contrato: cada linha é um array na ordem de `manifest.colunas` (`config.COLUNAS_SAIDA`). Mudou a ordem, muda o `app.js` junto.
 - Monta o DOM com `textContent` (sem `innerHTML`); links só `http(s)`.
 

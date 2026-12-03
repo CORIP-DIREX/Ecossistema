@@ -1,11 +1,12 @@
-"""Transformação mínima: os dados são crus, exceto três pontos.
+"""Transformação mínima: os dados são crus, exceto quatro pontos.
 
 1. `01 - Data` vem por extenso (`11 de dezembro de 2024`) -> ISO `2024-12-11` (filtro de período).
 2. Números podem vir formatados em pt-BR (`17.500,00`) -> número.
 3. `Repercussão Composta` não existe pronta na planilha -> calculada com `config.PESOS_REPERCUSSAO`.
+4. `Mtrc/Calc - Interações` vazia ou `null` -> 0 (pedido da equipe; as demais colunas seguem `null`).
 
 O resto (rede, links, descrição, proposições, alcance, interações) passa como está.
-Célula vazia vira `None` (null no JSON), nunca 0. Não deduplica: espelha a planilha linha a linha.
+Célula vazia vira `None` (null no JSON), nunca 0, salvo Interações (ponto 4). Não deduplica: espelha a planilha linha a linha.
 """
 import csv
 import io
@@ -64,6 +65,12 @@ def _numero(valor: str) -> int | float | None:
     return int(numero) if numero.is_integer() else numero
 
 
+def _numero_ou_zero(valor: str) -> int | float:
+    """Como `_numero`, mas vazio ou ilegível vira 0 (usado só em `Mtrc/Calc - Interações`)."""
+    numero = _numero(valor)
+    return 0 if numero is None else numero
+
+
 def _repercussao_composta(componentes: dict[str, int | float | None]) -> float | None:
     """Soma ponderada; componente vazio conta 0. Todos vazios -> None."""
     if all(componentes.get(c) is None for c in config.PESOS_REPERCUSSAO):
@@ -113,7 +120,7 @@ def transformar_csv(texto: str) -> list[list]:
             data,
             *(_texto(valor(c)) for c in config.COLUNAS_TEXTO),
             componentes["Mtrc - Alcance"],
-            _numero(valor(config.COLUNA_INTERACOES)),
+            _numero_ou_zero(valor(config.COLUNA_INTERACOES)),  # regra da equipe: vazio/null = 0
             _repercussao_composta(componentes),
         ])
     if not linhas:

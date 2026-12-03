@@ -56,3 +56,12 @@ def test_transformar_csv_linha_crua_e_preenchimento():
 def test_cabecalho_sem_coluna_falha():
     with pytest.raises(ErroTransformacao, match="faltam"):
         transformar_csv("Post - Link,01 - Data,02 - Rede\nx,1 de maio de 2025,Instagram\n")
+
+
+def test_interacoes_vazia_vira_zero_e_demais_seguem_null():
+    csv = (CABECALHO + "\n"
+           "https://x.com/a,Texto,,,Feed,9 de dezembro de 2025,Rede X,1000,10,20,30,,,\n"
+           "https://x.com/b,Texto,,,Feed,9 de dezembro de 2025,Rede X,,,,,null,,\n")
+    linhas = transformar_csv(csv)
+    assert [l[8] for l in linhas] == [0, 0]        # interações
+    assert [l[7] for l in linhas] == [1000, None]  # alcance continua null
