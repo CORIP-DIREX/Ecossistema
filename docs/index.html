@@ -13,25 +13,33 @@
     </header>
 
     <section class="controles">
-      <div class="periodo">
-        <label for="periodo" class="visualmente-oculto">Período</label>
-        <select id="periodo">
-          <option value="7">Últimos 7 dias</option>
-          <option value="30">Últimos 30 dias</option>
-          <option value="90" selected>Últimos 90 dias</option>
-          <option value="ano">Este ano</option>
-          <option value="365">Últimos 12 meses</option>
-          <option value="tudo">Todo o período</option>
-          <option value="custom">Personalizado…</option>
-        </select>
-        <div id="intervalo" class="intervalo" hidden>
-          <input type="date" id="data-ini" aria-label="Data inicial">
-          <span>a</span>
-          <input type="date" id="data-fim" aria-label="Data final">
+      <div class="periodo" id="periodo-box">
+        <button id="periodo-botao" class="periodo-botao" type="button" aria-haspopup="dialog" aria-expanded="false">
+          <span id="periodo-rotulo">Selecionar período</span><span class="caret" aria-hidden="true"></span>
+        </button>
+
+        <div id="periodo-popup" class="popup" role="dialog" aria-label="Selecionar período" hidden>
+          <div class="popup-topo">
+            <div class="auto">
+              <button id="auto-botao" class="auto-botao" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <span id="auto-rotulo">Personalizado</span><span class="caret" aria-hidden="true"></span>
+              </button>
+              <ul id="auto-menu" class="auto-menu" role="listbox" hidden></ul>
+            </div>
+          </div>
+          <div class="calendarios">
+            <div class="cal" id="cal-ini"></div>
+            <div class="cal" id="cal-fim"></div>
+          </div>
+          <div class="popup-rodape">
+            <button id="cancelar" class="texto" type="button">Cancelar</button>
+            <button id="aplicar" class="texto" type="button">Aplicar</button>
+          </div>
         </div>
       </div>
+
       <p class="dados-ate">Dados até <strong id="dados-ate">…</strong></p>
-      <button id="exportar" class="botao" type="button" disabled>Exportar CSV</button>
+      <button id="exportar" class="botao" type="button" disabled>Exportar XLSX</button>
     </section>
 
     <section class="tabela-area">
@@ -50,6 +58,7 @@
       </nav>
     </section>
   </main>
+  <script src="assets/xlsx.js" defer></script>
   <script src="assets/app.js" defer></script>
 </body>
 </html>

@@ -1,62 +1,106 @@
+:root {
+  --ink: #07333a; --ink-2: #18464d; --mint: #35cda4; --pale: #d7e6e8; --paper: #f2f8f8;
+  --line: #b7cdd0; --muted: #4f6b70; --red: #c3423b; --white: #fff; --range: #e3f4f0;
+  --shadow: 0 2px 8px rgba(7, 51, 58, .22);
+}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body {
-  margin: 0; background: #eeeeee; color: #202124;
-  font: 13px/1.4 Roboto, Arial, Helvetica, sans-serif;
-}
-.pagina {
-  max-width: 1200px; margin: 24px auto; background: #fff;
-  border: 1px solid #c9c9c9; border-radius: 4px; min-height: 90vh;
-}
-.cabecalho {
-  background: #eeeeee; border-bottom: 1px solid #9e9e9e;
-  border-radius: 4px 4px 0 0; padding: 22px 48px;
-}
-.cabecalho h1 { margin: 0; font-size: 38px; font-weight: 700; letter-spacing: -.3px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 13px/1.4 Arial, Helvetica, sans-serif; }
+button { font: inherit; color: inherit; }
+
+.pagina { max-width: 1200px; margin: 24px auto; background: var(--white); border: 1px solid var(--line); border-radius: 4px; min-height: 90vh; }
+.cabecalho { background: var(--ink); border-bottom: 4px solid var(--mint); border-radius: 3px 3px 0 0; padding: 22px 48px; }
+.cabecalho h1 { margin: 0; font-size: 38px; font-weight: 800; letter-spacing: -.5px; color: var(--white); }
 
 .controles { display: flex; align-items: flex-start; gap: 40px; padding: 0 40px; flex-wrap: wrap; }
-.periodo {
-  background: #fff; border-radius: 0 0 4px 4px; min-width: 258px; padding: 14px 18px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
-}
-.periodo select {
-  width: 100%; border: 0; background: transparent; font: inherit; font-size: 14px;
-  padding: 8px 4px; cursor: pointer;
-}
-.intervalo { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
-.intervalo input { font: inherit; padding: 3px; border: 1px solid #ccc; border-radius: 3px; }
 .dados-ate { font-size: 16px; margin: 22px 0 0; }
 .dados-ate strong { font-weight: 400; }
 .botao {
-  margin: 18px 0 0 auto; padding: 8px 16px; border: 1px solid #1a73e8; border-radius: 4px;
-  background: #1a73e8; color: #fff; font: inherit; font-weight: 500; cursor: pointer;
+  margin: 18px 0 0 auto; padding: 8px 18px; border: 0; border-radius: 4px;
+  background: var(--mint); color: var(--ink); font-weight: 700; cursor: pointer;
 }
-.botao:disabled { background: #9bbcf0; border-color: #9bbcf0; cursor: default; }
+.botao:hover:not(:disabled) { background: #2bbd96; }
+.botao:disabled { background: var(--pale); color: var(--muted); cursor: default; }
 
+/* ---- seletor de período ---- */
+.periodo { position: relative; }
+.caret { display: inline-block; width: 0; height: 0; border: 4px solid transparent; border-top: 5px solid currentColor; border-bottom: 0; margin-left: 10px; }
+.periodo-botao {
+  display: flex; justify-content: space-between; align-items: center; min-width: 258px; height: 64px;
+  padding: 0 28px; background: var(--white); border: 0; border-radius: 0 0 4px 4px;
+  box-shadow: var(--shadow); font-size: 14px; cursor: pointer;
+}
+.popup {
+  position: absolute; z-index: 20; top: 66px; left: -4px; width: 460px; background: var(--white);
+  border-radius: 8px; box-shadow: 0 6px 24px rgba(7, 51, 58, .35); padding: 14px 20px 10px;
+}
+.popup-topo { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.auto { position: relative; }
+.auto-botao {
+  display: flex; align-items: center; height: 36px; padding: 0 14px; background: var(--pale);
+  border: 1px solid var(--line); border-radius: 4px; font-size: 14px; cursor: pointer;
+}
+.auto-menu {
+  position: absolute; right: 0; top: 40px; z-index: 30; min-width: 200px; margin: 0; padding: 6px 0;
+  list-style: none; background: var(--white); border-radius: 4px; box-shadow: var(--shadow); max-height: 280px; overflow: auto;
+}
+.auto-menu li { padding: 8px 16px; font-size: 14px; cursor: pointer; }
+.auto-menu li:hover, .auto-menu li[aria-selected="true"] { background: var(--pale); }
+
+.calendarios { display: flex; gap: 20px; }
+.cal { flex: 1; min-width: 0; }
+.cal-titulo { text-align: center; font-weight: 700; font-size: 12px; margin-bottom: 6px; }
+.cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.cal-nav .seletores { display: flex; gap: 2px; }
+.cal-nav select {
+  border: 0; background: transparent; font-size: 13px; font-weight: 500; text-transform: uppercase;
+  cursor: pointer; padding: 4px 0; color: var(--ink);
+}
+.cal-nav .setas button { border: 0; background: none; font-size: 22px; line-height: 1; width: 30px; height: 30px; cursor: pointer; border-radius: 50%; }
+.cal-nav .setas button:hover { background: var(--pale); }
+.cal-grade { display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid var(--line); padding-top: 4px; }
+.cal-grade .dia-semana { text-align: center; font-size: 10px; color: var(--muted); padding: 8px 0 6px; }
+.cal-mes { grid-column: 1 / -1; color: var(--muted); font-size: 13px; text-transform: uppercase; padding: 8px 0 4px; }
+.cal-grade button.dia {
+  height: 26px; margin: 1px 0; border: 0; background: none; font-size: 13px; cursor: pointer; border-radius: 0; color: var(--ink);
+}
+.cal-grade button.dia:hover { background: var(--pale); }
+.cal-grade button.dia.hoje { box-shadow: inset 0 0 0 1px var(--ink); border-radius: 13px; }
+.cal-grade button.dia.no-intervalo { background: var(--range); }
+.cal-grade button.dia.extremo { background: var(--ink); color: var(--white); border-radius: 13px; }
+.popup-rodape { display: flex; justify-content: flex-end; gap: 22px; padding: 8px 4px 4px; }
+.popup-rodape .texto { border: 0; background: none; font-size: 14px; color: var(--muted); cursor: pointer; padding: 6px 8px; }
+.popup-rodape #aplicar { color: var(--ink); font-weight: 700; }
+
+/* ---- tabela ---- */
 .tabela-area { padding: 60px 40px 40px; }
-.status { margin: 0 0 8px; color: #5f6368; min-height: 18px; }
-.status.erro { color: #c5221f; }
+.status { margin: 0 0 8px; color: var(--muted); min-height: 18px; }
+.status.erro { color: var(--red); }
 .tabela-rolagem { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 th, td { padding: 0 8px; height: 29px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 thead th {
-  background: #e8f0fe; height: 66px; text-align: left; font-weight: 700; font-size: 13px;
+  background: var(--pale); height: 66px; text-align: left; font-weight: 700; font-size: 13px;
   white-space: normal; line-height: 1.15; cursor: pointer; user-select: none; vertical-align: middle;
 }
-thead th:hover { background: #dbe6fb; }
+thead th:hover { background: #c5dadd; }
 th.num, td.num { text-align: right; }
 th .seta { display: block; font-size: 9px; text-align: right; }
-th.idx, td.idx { width: 32px; color: #5f6368; cursor: default; }
-tbody tr:nth-child(even) { background: #f8f9fa; }
-tbody tr:hover { background: #eef3fd; }
-td a { color: #202124; }
-td .nulo { color: #202124; }
-tfoot td { font-weight: 700; font-size: 12px; height: 32px; }
-
+th.idx, td.idx { width: 32px; color: var(--muted); cursor: default; }
+tbody tr:nth-child(even) { background: var(--paper); }
+tbody tr:hover { background: var(--range); }
+td a { color: var(--ink); }
+tfoot td { font-weight: 700; font-size: 12px; height: 32px; border-top: 1px solid var(--line); }
 .paginacao { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 4px; }
-.paginacao button {
-  border: 0; background: none; font-size: 24px; line-height: 1; padding: 0 8px; cursor: pointer; color: #202124;
-}
-.paginacao button:disabled { color: #c4c4c4; cursor: default; }
+.paginacao button { border: 0; background: none; font-size: 24px; line-height: 1; padding: 0 8px; cursor: pointer; }
+.paginacao button:disabled { color: var(--line); cursor: default; }
 
-.visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 640px) {
+  .cabecalho { padding: 16px 20px; }
+  .cabecalho h1 { font-size: 24px; }
+  .controles { padding: 0 16px; gap: 16px; }
+  .periodo-botao { min-width: 220px; height: 52px; }
+  .popup { left: 0; top: 54px; width: min(460px, calc(100vw - 32px)); max-height: 80vh; overflow: auto; }
+  .calendarios { flex-direction: column; gap: 12px; }
+  .tabela-area { padding: 24px 16px; }
+}

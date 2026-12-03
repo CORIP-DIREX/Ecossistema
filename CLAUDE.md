@@ -26,14 +26,16 @@ Réplica leve, para exportação, da tabela do Looker Studio "Extração Dados R
 
 Os pesos ficam em `config.PESOS_REPERCUSSAO`. Componente vazio conta como 0; todos vazios → `null`.
 
-Célula vazia é `null`, nunca 0. Na tela aparece "null", como no Looker; no CSV exportado sai vazia.
+Célula vazia é `null`, nunca 0. Na tela aparece "null", como no Looker; no XLSX exportado sai célula vazia.
 
 ## Front (`docs/`)
 
-- `index.html`, `assets/app.css`, `assets/app.js`: editados à mão, sem dependências.
-- Lê `manifest.json` e baixa só os meses do período escolhido (padrão: últimos 90 dias; "Todo o período" baixa tudo, ~29 MB, ou ~8 MB com o gzip do Pages).
+- `index.html`, `assets/app.css`, `assets/app.js`, `assets/xlsx.js`: editados à mão, sem dependências.
+- **Cores**: paleta do `../dashboard_consolidado` (variáveis em `:root` de `app.css`): azul-petróleo `#07333a`, menta `#35cda4`, `#d7e6e8`, fundo `#f2f8f8`, linhas `#b7cdd0`.
+- **Filtro de período** (formato do Looker): o botão "Selecionar período" abre um popup com menu de períodos prontos (Personalizado, Hoje, Ontem, 7/30/90 dias, Este mês, Mês passado, Este ano, 12 meses, Todo o período), dois calendários (Data inicial/final, com mês e ano selecionáveis) e Cancelar/Aplicar. Só Aplicar muda a tabela. Padrão: últimos 90 dias.
+- Lê `manifest.json` e baixa só os meses do período escolhido ("Todo o período" baixa tudo, ~29 MB, ou ~8 MB com o gzip do Pages).
 - Tabela ordenável (padrão: Repercussão Composta decrescente, vazios no fim), 100 linhas por página, "Total geral" sobre o período inteiro.
-- **Exportar CSV**: linhas filtradas, na ordem da tela, com `;` como separador, vírgula decimal, data `dd/mm/aaaa` e BOM UTF-8 (abre direto no Excel pt-BR).
+- **Exportar XLSX** (`assets/xlsx.js`): gerado no navegador, sem biblioteca (ZIP + Open XML, compactado com `CompressionStream`). Leva as linhas filtradas, na ordem da tela. Datas viram data do Excel (`dd/mm/aaaa`), números ficam numéricos, vazio fica célula vazia, cabeçalho congelado com filtro. Texto vai como string inline, então `=...` nunca vira fórmula.
 - Contrato: cada linha é um array na ordem de `manifest.colunas` (`config.COLUNAS_SAIDA`). Mudou a ordem, muda o `app.js` junto.
 - Monta o DOM com `textContent` (sem `innerHTML`); links só `http(s)`.
 

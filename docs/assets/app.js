@@ -1,6 +1,7 @@
 /* Extração Dados Redes Sociais - Ecossistema
  * Lê dados/manifest.json e baixa só as partições mensais do período escolhido.
  * Contrato das linhas: manifest.colunas (gerado por src/carga.py).
+ * Sem dependências: o XLSX é montado aqui (xlsx.js).
  */
 (() => {
   "use strict";
@@ -18,6 +19,8 @@
     { id: "interacoes", rotulo: "Mtrc/Calc - Interações", largura: 96, tipo: "num", total: true },
     { id: "repercussao_composta", rotulo: "Repercussão Composta", largura: 100, tipo: "num", total: true },
   ];
+  const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  const SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
 
   const $ = (id) => document.getElementById(id);
   const fmtNum = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
@@ -26,30 +29,41 @@
 
   const estado = {
     manifest: null,
-    pos: {},           // id da coluna -> posição no array da linha
-    cache: new Map(),  // id da partição -> Promise<linhas>
-    linhas: [],        // linhas filtradas e ordenadas
+    pos: {},
+    cache: new Map(),
+    linhas: [],
     ordem: { col: "repercussao_composta", desc: true },
     pagina: 0,
-    ini: null, fim: null,
-    pedido: 0,         // descarta respostas de pedidos antigos
+    ini: null, fim: null,   // período aplicado (null/null = todo o período)
+    pedido: 0,
   };
 
-  // ------------------------------ datas ------------------------------ //
+  // ------------------------------ datas (ISO yyyy-mm-dd, sempre UTC) ------------------------------ //
   const iso = (d) => d.toISOString().slice(0, 10);
-  const hojeUTC = () => { const h = new Date(); return new Date(Date.UTC(h.getFullYear(), h.getMonth(), h.getDate())); };
-  const menosDias = (d, n) => new Date(d.getTime() - n * 864e5);
   const dataUTC = (s) => new Date(s + "T00:00:00Z");
+  const hojeUTC = () => { const h = new Date(); return new Date(Date.UTC(h.getFullYear(), h.getMonth(), h.getDate())); };
+  const somaDias = (d, n) => new Date(d.getTime() + n * 864e5);
+  const pad = (n) => String(n).padStart(2, "0");
+  const chaveMes = (a, m) => `${a}-${pad(m + 1)}`;
 
-  function intervaloDoPeriodo(valor) {
-    const hoje = hojeUTC();
-    if (valor === "tudo") return [null, null];
-    if (valor === "custom") return [$("data-ini").value || null, $("data-fim").value || null];
-    if (valor === "ano") return [`${hoje.getUTCFullYear()}-01-01`, iso(hoje)];
-    return [iso(menosDias(hoje, Number(valor) - 1)), iso(hoje)];
-  }
+  // ------------------------------ períodos prontos ------------------------------ //
+  const PRESETS = [
+    { id: "custom", rotulo: "Personalizado" },
+    { id: "hoje", rotulo: "Hoje", faixa: (h) => [h, h] },
+    { id: "ontem", rotulo: "Ontem", faixa: (h) => [somaDias(h, -1), somaDias(h, -1)] },
+    { id: "7", rotulo: "Últimos 7 dias", faixa: (h) => [somaDias(h, -6), h] },
+    { id: "30", rotulo: "Últimos 30 dias", faixa: (h) => [somaDias(h, -29), h] },
+    { id: "90", rotulo: "Últimos 90 dias", faixa: (h) => [somaDias(h, -89), h] },
+    { id: "mes", rotulo: "Este mês", faixa: (h) => [new Date(Date.UTC(h.getUTCFullYear(), h.getUTCMonth(), 1)), h] },
+    { id: "mes-ant", rotulo: "Mês passado", faixa: (h) => [
+      new Date(Date.UTC(h.getUTCFullYear(), h.getUTCMonth() - 1, 1)), new Date(Date.UTC(h.getUTCFullYear(), h.getUTCMonth(), 0))] },
+    { id: "ano", rotulo: "Este ano", faixa: (h) => [new Date(Date.UTC(h.getUTCFullYear(), 0, 1)), h] },
+    { id: "365", rotulo: "Últimos 12 meses", faixa: (h) => [somaDias(h, -364), h] },
+    { id: "tudo", rotulo: "Todo o período" },
+  ];
+  const presetPorId = (id) => PRESETS.find((p) => p.id === id);
 
-  // ---------------------------- dados ---------------------------- //
+  // ------------------------------ dados ------------------------------ //
   async function baixarJSON(caminho) {
     const r = await fetch(caminho, { cache: "no-cache" });
     if (!r.ok) throw new Error(`${caminho}: HTTP ${r.status}`);
@@ -66,27 +80,27 @@
   function carregarParticao(p) {
     if (!estado.cache.has(p.id)) {
       const promessa = baixarJSON(`dados/${p.arquivo}?v=${encodeURIComponent(estado.manifest.gerado_em)}`);
-      promessa.catch(() => estado.cache.delete(p.id)); // permite nova tentativa
+      promessa.catch(() => estado.cache.delete(p.id));
       estado.cache.set(p.id, promessa);
     }
     return estado.cache.get(p.id);
   }
 
-  async function aplicarPeriodo() {
-    const [ini, fim] = intervaloDoPeriodo($("periodo").value);
-    if (ini && fim && ini > fim) return status("A data inicial é posterior à final.", true);
+  async function aplicarPeriodo(ini, fim) {
     const pedido = ++estado.pedido;
+    estado.ini = ini; estado.fim = fim;
+    $("periodo-rotulo").textContent = ini === null && fim === null
+      ? "Todo o período"
+      : `${fmtDataLonga.format(dataUTC(ini))} - ${fmtDataLonga.format(dataUTC(fim))}`;
     const particoes = particoesDoIntervalo(ini, fim);
-    const esperado = particoes.reduce((s, p) => s + p.linhas, 0);
-    status(`Carregando ${fmtNum.format(esperado)} linhas…`);
+    status(`Carregando ${fmtNum.format(particoes.reduce((s, p) => s + p.linhas, 0))} linhas…`);
     $("exportar").disabled = true;
     try {
       const blocos = await Promise.all(particoes.map(carregarParticao));
       if (pedido !== estado.pedido) return;
       const d = estado.pos.data;
       estado.linhas = blocos.flat().filter((l) =>
-        ini === null && fim === null ? true : l[d] !== null && (!ini || l[d] >= ini) && (!fim || l[d] <= fim));
-      estado.ini = ini; estado.fim = fim;
+        ini === null && fim === null ? true : l[d] !== null && l[d] >= ini && l[d] <= fim);
       ordenar();
       estado.pagina = 0;
       status("");
@@ -108,7 +122,7 @@
     });
   }
 
-  // ---------------------------- tela ---------------------------- //
+  // ------------------------------ tabela ------------------------------ //
   function status(msg, erro = false) {
     const el = $("status");
     el.textContent = msg;
@@ -118,10 +132,7 @@
   function celula(col, valor) {
     const td = document.createElement("td");
     if (col.tipo === "num") td.className = "num";
-    if (valor === null || valor === undefined) {
-      td.textContent = "null";
-      return td;
-    }
+    if (valor === null || valor === undefined) { td.textContent = "null"; return td; }
     if (col.tipo === "num") td.textContent = fmtNum.format(valor);
     else if (col.tipo === "data") td.textContent = fmtData.format(dataUTC(valor));
     else if (col.tipo === "link" && /^https?:\/\//i.test(valor)) {
@@ -181,7 +192,6 @@
     });
     $("corpo").replaceChildren(frag);
 
-    // total geral (sobre todo o período filtrado, não só a página)
     const tot = $("totais");
     tot.replaceChildren();
     tot.appendChild(document.createElement("td"));
@@ -203,29 +213,193 @@
     $("exportar").disabled = total === 0;
   }
 
-  // ---------------------------- exportação ---------------------------- //
-  function campoCSV(col, valor) {
-    if (valor === null || valor === undefined) return "";
-    let s = col.tipo === "num" ? String(valor).replace(".", ",") : String(valor);
-    if (col.tipo === "data") s = fmtDataLonga.format(dataUTC(valor));
-    return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  // ------------------------------ seletor de período ------------------------------ //
+  const rascunho = { ini: null, fim: null, preset: "custom", vIni: null, vFim: null }; // v* = {a, m} mês visível
+
+  function mesDe(isoData) { const d = dataUTC(isoData); return { a: d.getUTCFullYear(), m: d.getUTCMonth() }; }
+
+  function desenharCalendario(el, lado) {
+    const ehIni = lado === "ini";
+    const v = ehIni ? rascunho.vIni : rascunho.vFim;
+    const hoje = iso(hojeUTC());
+    el.replaceChildren();
+
+    const titulo = document.createElement("div");
+    titulo.className = "cal-titulo";
+    titulo.textContent = ehIni ? "Data inicial" : "Data final";
+
+    const nav = document.createElement("div");
+    nav.className = "cal-nav";
+    const seletores = document.createElement("div");
+    seletores.className = "seletores";
+    const selMes = document.createElement("select");
+    selMes.setAttribute("aria-label", "Mês");
+    MESES.forEach((nome, i) => selMes.add(new Option(nome.slice(0, 3), i, false, i === v.m)));
+    const selAno = document.createElement("select");
+    selAno.setAttribute("aria-label", "Ano");
+    const anoMin = Math.min(2017, v.a), anoMax = Math.max(hojeUTC().getUTCFullYear() + 1, v.a);
+    for (let a = anoMin; a <= anoMax; a++) selAno.add(new Option(a, a, false, a === v.a));
+    const mover = (a, m) => {
+      const data = new Date(Date.UTC(a, m, 1));
+      const novo = { a: data.getUTCFullYear(), m: data.getUTCMonth() };
+      if (ehIni) rascunho.vIni = novo; else rascunho.vFim = novo;
+      desenharCalendario(el, lado);
+    };
+    selMes.addEventListener("change", () => mover(v.a, Number(selMes.value)));
+    selAno.addEventListener("change", () => mover(Number(selAno.value), v.m));
+    seletores.append(selMes, selAno);
+
+    const setas = document.createElement("div");
+    setas.className = "setas";
+    const ant = document.createElement("button");
+    ant.type = "button"; ant.textContent = "‹"; ant.setAttribute("aria-label", "Mês anterior");
+    ant.addEventListener("click", () => mover(v.a, v.m - 1));
+    const prox = document.createElement("button");
+    prox.type = "button"; prox.textContent = "›"; prox.setAttribute("aria-label", "Próximo mês");
+    prox.addEventListener("click", () => mover(v.a, v.m + 1));
+    setas.append(ant, prox);
+    nav.append(seletores, setas);
+
+    const grade = document.createElement("div");
+    grade.className = "cal-grade";
+    SEMANA.forEach((s) => { const c = document.createElement("div"); c.className = "dia-semana"; c.textContent = s; grade.appendChild(c); });
+    const mes = document.createElement("div");
+    mes.className = "cal-mes";
+    mes.textContent = MESES[v.m].slice(0, 3);
+    grade.appendChild(mes);
+
+    const primeiro = new Date(Date.UTC(v.a, v.m, 1));
+    for (let i = 0; i < primeiro.getUTCDay(); i++) grade.appendChild(document.createElement("div"));
+    const diasNoMes = new Date(Date.UTC(v.a, v.m + 1, 0)).getUTCDate();
+    for (let dia = 1; dia <= diasNoMes; dia++) {
+      const dataIso = `${chaveMes(v.a, v.m)}-${pad(dia)}`;
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "dia"; b.textContent = dia;
+      if (dataIso === hoje) b.classList.add("hoje");
+      if (rascunho.ini && rascunho.fim && dataIso > rascunho.ini && dataIso < rascunho.fim) b.classList.add("no-intervalo");
+      if (dataIso === (ehIni ? rascunho.ini : rascunho.fim)) b.classList.add("extremo");
+      b.addEventListener("click", () => escolherDia(lado, dataIso));
+      grade.appendChild(b);
+    }
+    el.append(titulo, nav, grade);
   }
 
-  function exportarCSV() {
-    const linhas = [COLUNAS.map((c) => campoCSV({}, c.rotulo)).join(";")];
-    for (const l of estado.linhas) linhas.push(COLUNAS.map((c) => campoCSV(c, l[estado.pos[c.id]])).join(";"));
-    const blob = new Blob(["﻿" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `extracao_redes_${estado.ini || "inicio"}_a_${estado.fim || "fim"}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  function desenharCalendarios() {
+    desenharCalendario($("cal-ini"), "ini");
+    desenharCalendario($("cal-fim"), "fim");
   }
 
-  // ---------------------------- início ---------------------------- //
+  function escolherDia(lado, dataIso) {
+    if (lado === "ini") { rascunho.ini = dataIso; if (!rascunho.fim || rascunho.fim < dataIso) rascunho.fim = dataIso; }
+    else { rascunho.fim = dataIso; if (!rascunho.ini || rascunho.ini > dataIso) rascunho.ini = dataIso; }
+    definirPreset("custom");
+    desenharCalendarios();
+  }
+
+  function definirPreset(id) {
+    rascunho.preset = id;
+    $("auto-rotulo").textContent = presetPorId(id).rotulo;
+    for (const li of $("auto-menu").children) li.setAttribute("aria-selected", String(li.dataset.id === id));
+  }
+
+  function escolherPreset(id) {
+    const p = presetPorId(id);
+    if (id === "tudo") {
+      rascunho.ini = estado.manifest.dados_desde || iso(hojeUTC());
+      rascunho.fim = estado.manifest.dados_ate || iso(hojeUTC());
+    } else if (p.faixa) {
+      const [a, b] = p.faixa(hojeUTC());
+      rascunho.ini = iso(a); rascunho.fim = iso(b);
+    }
+    rascunho.vIni = mesDe(rascunho.ini);
+    rascunho.vFim = mesDe(rascunho.fim);
+    definirPreset(id);
+    fecharMenuAuto();
+    desenharCalendarios();
+  }
+
+  function fecharMenuAuto() { $("auto-menu").hidden = true; $("auto-botao").setAttribute("aria-expanded", "false"); }
+
+  function abrirPopup() {
+    // o rascunho parte do período aplicado
+    const todo = estado.ini === null && estado.fim === null;
+    rascunho.ini = todo ? (estado.manifest.dados_desde || iso(hojeUTC())) : estado.ini;
+    rascunho.fim = todo ? (estado.manifest.dados_ate || iso(hojeUTC())) : estado.fim;
+    rascunho.vIni = mesDe(rascunho.ini);
+    rascunho.vFim = mesDe(rascunho.fim);
+    definirPreset(estado.presetAplicado || "custom");
+    desenharCalendarios();
+    $("periodo-popup").hidden = false;
+    $("periodo-botao").setAttribute("aria-expanded", "true");
+  }
+
+  function fecharPopup() {
+    $("periodo-popup").hidden = true;
+    $("periodo-botao").setAttribute("aria-expanded", "false");
+    fecharMenuAuto();
+  }
+
+  function aplicarRascunho() {
+    estado.presetAplicado = rascunho.preset;
+    const todo = rascunho.preset === "tudo";
+    fecharPopup();
+    aplicarPeriodo(todo ? null : rascunho.ini, todo ? null : rascunho.fim);
+  }
+
+  function iniciarSeletor() {
+    const menu = $("auto-menu");
+    for (const p of PRESETS) {
+      const li = document.createElement("li");
+      li.setAttribute("role", "option");
+      li.dataset.id = p.id;
+      li.textContent = p.rotulo;
+      li.addEventListener("click", () => (p.id === "custom" ? (definirPreset("custom"), fecharMenuAuto()) : escolherPreset(p.id)));
+      menu.appendChild(li);
+    }
+    $("periodo-botao").addEventListener("click", () => ($("periodo-popup").hidden ? abrirPopup() : fecharPopup()));
+    $("auto-botao").addEventListener("click", () => {
+      const abrir = menu.hidden;
+      menu.hidden = !abrir;
+      $("auto-botao").setAttribute("aria-expanded", String(abrir));
+    });
+    $("cancelar").addEventListener("click", fecharPopup);
+    $("aplicar").addEventListener("click", aplicarRascunho);
+    document.addEventListener("mousedown", (e) => {
+      if (!$("periodo-popup").hidden && !$("periodo-box").contains(e.target)) fecharPopup();
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharPopup(); });
+  }
+
+  // ------------------------------ exportação XLSX ------------------------------ //
+  async function exportarXLSX() {
+    const botao = $("exportar");
+    botao.disabled = true;
+    const rotuloOriginal = botao.textContent;
+    botao.textContent = "Gerando…";
+    try {
+      const colunas = COLUNAS.map((c) => ({ ...c, pos: estado.pos[c.id] }));
+      const blob = await window.gerarXLSX(colunas, estado.linhas, "Extração");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `extracao_redes_${estado.ini || "inicio"}_a_${estado.fim || "fim"}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (erro) {
+      status(`Não foi possível gerar o XLSX (${erro.message}).`, true);
+    } finally {
+      botao.textContent = rotuloOriginal;
+      botao.disabled = estado.linhas.length === 0;
+    }
+  }
+
+  // ------------------------------ início ------------------------------ //
   async function iniciar() {
+    iniciarSeletor();
+    $("anterior").addEventListener("click", () => { estado.pagina--; desenhar(); });
+    $("proxima").addEventListener("click", () => { estado.pagina++; desenhar(); });
+    $("exportar").addEventListener("click", exportarXLSX);
     try {
       estado.manifest = await baixarJSON(`dados/manifest.json?t=${Date.now()}`);
     } catch (erro) {
@@ -235,19 +409,9 @@
     const ate = estado.manifest.dados_ate;
     $("dados-ate").textContent = ate ? fmtDataLonga.format(dataUTC(ate)) : "—";
 
-    const hoje = iso(hojeUTC());
-    $("data-fim").value = hoje;
-    $("data-ini").value = iso(menosDias(hojeUTC(), 89));
-    $("periodo").addEventListener("change", () => {
-      $("intervalo").hidden = $("periodo").value !== "custom";
-      aplicarPeriodo();
-    });
-    $("data-ini").addEventListener("change", aplicarPeriodo);
-    $("data-fim").addEventListener("change", aplicarPeriodo);
-    $("anterior").addEventListener("click", () => { estado.pagina--; desenhar(); });
-    $("proxima").addEventListener("click", () => { estado.pagina++; desenhar(); });
-    $("exportar").addEventListener("click", exportarCSV);
-    aplicarPeriodo();
+    const [a, b] = presetPorId("90").faixa(hojeUTC());
+    estado.presetAplicado = "90";
+    aplicarPeriodo(iso(a), iso(b));
   }
 
   iniciar();
