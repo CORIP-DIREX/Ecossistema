@@ -35,8 +35,14 @@ Célula vazia é `null`, nunca 0 (única exceção: Interações). Na tela apare
 - **Filtro de período** (formato do Looker): o botão "Selecionar período" abre um popup com menu de períodos prontos (Personalizado, Hoje, Ontem, 7/30/90 dias, Este mês, Mês passado, Este ano, 12 meses, Todo o período), dois calendários (Data inicial/final, com mês e ano selecionáveis) e Cancelar/Aplicar. Só Aplicar muda a tabela. Padrão: últimos 90 dias.
 - Lê `manifest.json` e baixa só os meses do período escolhido ("Todo o período" baixa tudo, ~29 MB, ou ~8 MB com o gzip do Pages).
 - Tabela ordenável (padrão: Repercussão Composta decrescente, vazios no fim), 100 linhas por página, "Total geral" sobre o período inteiro.
-- **Exportar XLSX** (`assets/xlsx.js`): gerado no navegador, sem biblioteca (ZIP + Open XML, compactado com `CompressionStream`). Leva as linhas filtradas, na ordem da tela. Datas viram data do Excel (`dd/mm/aaaa`), números ficam numéricos, vazio fica célula vazia, cabeçalho congelado com filtro. Texto vazio sai como `null`, igual à tela; número e data vazios ficam em branco. Texto vai como string inline, então `=...` nunca vira fórmula.
-- **Exclusões só no download** (a tela mostra tudo; regras em `entraNoDownload`, `assets/app.js`): só entram as redes **Facebook, Instagram, Rede X, Threads, TikTok e YouTube** (`REDES_NO_DOWNLOAD`; Bluesky, Kwai, Linkedin e Pinterest ficam de fora); e do **Instagram** saem as linhas cujo link é de Stories (começa com número, como `18227207125168375` ou `1,79259E+16`). Links `instagram.com/p/`, `/reel/` e `/tv/` ficam, assim como as linhas de Instagram com data no lugar do link.
+- **Exportar XLSX** (`assets/xlsx.js` + `montarDownload` em `assets/app.js`): gerado no navegador, sem biblioteca (ZIP + Open XML, compactado com `CompressionStream`). Segue o **modelo da equipe** (planilha "Ecossistema_Tabela"), conferido linha a linha na semana 30/11–06/12/2026 (237 linhas, somas iguais):
+  - 9 colunas, **sem `Rede Local Post`**: 01 - Data, 02 - Rede, Post - Link, Post - Descrição, Prop 1 - Ident., Prop 2 - Ident., Mtrc - Alcance, Mtrc/Calc - Interações, Repercussão Composta;
+  - só as redes **Facebook, Instagram, Rede X, Threads, TikTok e YouTube** (`REDES_NO_DOWNLOAD`), sem **Stories do Instagram** (link que começa com número, como `18227207125168375` ou `1,79259E+16`);
+  - **só posts com Prop 1 ou Prop 2** (isso também tira as linhas de controle com data no lugar do link);
+  - o mesmo post repetido (rede + link) vira **uma linha com Alcance, Interações e Repercussão somados**;
+  - data como **texto** (`2 de dez. de 2026`); proposição vazia sai como `null`; número vazio fica em branco;
+  - ordem **decrescente de Repercussão Composta** (vazios no fim).
+  A tabela da tela não muda: mostra todas as linhas e colunas. Texto vai como string inline, então `=...` nunca vira fórmula.
 - Contrato: cada linha é um array na ordem de `manifest.colunas` (`config.COLUNAS_SAIDA`). Mudou a ordem, muda o `app.js` junto.
 - Monta o DOM com `textContent` (sem `innerHTML`); links só `http(s)`.
 

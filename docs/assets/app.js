@@ -384,15 +384,53 @@
   }
 
   // ------------------------------ exportação XLSX ------------------------------ //
+  /* Download no formato do modelo da equipe (planilha "Ecossistema_Tabela"):
+   *  - 9 colunas, sem "Rede Local Post", na mesma ordem da tela;
+   *  - só redes de REDES_NO_DOWNLOAD, sem Stories do Instagram, e só posts com Prop 1 ou Prop 2;
+   *  - mesmo post em mais de uma linha (rede + link) vira uma linha só, com as métricas SOMADAS;
+   *  - data como texto ("2 de dez. de 2026");
+   *  - ordem decrescente de Repercussão Composta (vazios no fim).
+   * A tabela da tela não muda. */
+  const COLUNAS_DOWNLOAD = COLUNAS.filter((c) => c.id !== "rede_local");
+  const METRICAS = ["alcance", "interacoes", "repercussao_composta"];
+  const temProposicao = (v) => v !== null && v !== undefined && String(v).trim() !== "" && String(v).trim().toLowerCase() !== "null";
+
+  function somar(a, b) {
+    if (a === null || a === undefined) return b ?? null;
+    if (b === null || b === undefined) return a;
+    return Math.round((a + b) * 1e4) / 1e4;
+  }
+
+  function montarDownload(origem) {
+    const P = estado.pos;
+    const grupos = new Map();
+    for (const l of origem) {
+      if (!entraNoDownload(l) || !(temProposicao(l[P.prop1]) || temProposicao(l[P.prop2]))) continue;
+      const chave = `${(l[P.rede] || "").trim()}\u0001${(l[P.link] || "").trim().replace(/\/+$/, "")}`;
+      const atual = grupos.get(chave);
+      if (!atual) { grupos.set(chave, l.slice()); continue; }
+      for (const m of METRICAS) atual[P[m]] = somar(atual[P[m]], l[P[m]]);
+    }
+    const ir = P.repercussao_composta;
+    const juntas = [...grupos.values()].sort((a, b) => {
+      const x = a[ir], y = b[ir];
+      if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
+      return y - x;
+    });
+    const linhas = juntas.map((l) => COLUNAS_DOWNLOAD.map((c) =>
+      c.tipo === "data" ? (l[P.data] ? fmtData.format(dataUTC(l[P.data])) : null) : l[P[c.id]]));
+    const colunas = COLUNAS_DOWNLOAD.map((c, j) => ({ ...c, tipo: c.tipo === "data" ? undefined : c.tipo, pos: j }));
+    return { colunas, linhas };
+  }
+
   async function exportarXLSX() {
     const botao = $("exportar");
     botao.disabled = true;
     const rotuloOriginal = botao.textContent;
     botao.textContent = "Gerando…";
     try {
-      const colunas = COLUNAS.map((c) => ({ ...c, pos: estado.pos[c.id] }));
-      const linhas = estado.linhas.filter(entraNoDownload);
-      if (linhas.length === 0) throw new Error("nenhuma linha restou após as exclusões (outras redes e Stories do Instagram)");
+      const { colunas, linhas } = montarDownload(estado.linhas);
+      if (linhas.length === 0) throw new Error("nenhuma linha com proposição no período (após as exclusões de rede e Stories)");
       const blob = await window.gerarXLSX(colunas, linhas, "Extração");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
