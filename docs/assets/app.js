@@ -22,7 +22,7 @@
   const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   const SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
 
-  // Regras só do DOWNLOAD (a tabela da tela mostra tudo):
+  // Regras só do DOWNLOAD (a tela mostra todas as redes):
   //  - só entram as redes de REDES_NO_DOWNLOAD (Bluesky, Kwai, Linkedin, Pinterest ficam de fora);
   //  - Instagram cujo link é de Stories (começa com número, ex.: 18227207125168375 ou 1,79259E+16).
   //    Links https://www.instagram.com/p|reel|tv/... e linhas com data no lugar do link ficam.
@@ -112,8 +112,10 @@
       const blocos = await Promise.all(particoes.map(carregarParticao));
       if (pedido !== estado.pedido) return;
       const d = estado.pos.data;
+      // a tela mostra só posts ligados a uma proposição (Prop 1 ou Prop 2)
       estado.linhas = blocos.flat().filter((l) =>
-        ini === null && fim === null ? true : l[d] !== null && l[d] >= ini && l[d] <= fim);
+        (temProposicao(l[estado.pos.prop1]) || temProposicao(l[estado.pos.prop2])) &&
+        (ini === null && fim === null ? true : l[d] !== null && l[d] >= ini && l[d] <= fim));
       ordenar();
       estado.pagina = 0;
       status("");
@@ -390,7 +392,7 @@
    *  - mesmo post em mais de uma linha (rede + link) vira uma linha só, com as métricas SOMADAS;
    *  - data como texto ("2 de dez. de 2026");
    *  - ordem decrescente de Repercussão Composta (vazios no fim).
-   * A tabela da tela não muda. */
+   * A tela já traz só posts com proposição; as demais regras acima valem apenas no download. */
   const COLUNAS_DOWNLOAD = COLUNAS.filter((c) => c.id !== "rede_local");
   const METRICAS = ["alcance", "interacoes", "repercussao_composta"];
   const temProposicao = (v) => v !== null && v !== undefined && String(v).trim() !== "" && String(v).trim().toLowerCase() !== "null";

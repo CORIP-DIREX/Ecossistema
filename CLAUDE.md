@@ -42,7 +42,7 @@ Célula vazia é `null`, nunca 0 (única exceção: Interações). Na tela apare
   - o mesmo post repetido (rede + link) vira **uma linha com Alcance, Interações e Repercussão somados**;
   - data como **texto** (`2 de dez. de 2026`); proposição vazia sai como `null`; número vazio fica em branco;
   - ordem **decrescente de Repercussão Composta** (vazios no fim).
-  A tabela da tela não muda: mostra todas as linhas e colunas. Texto vai como string inline, então `=...` nunca vira fórmula.
+  A tela mostra **só posts com Prop 1 ou Prop 2** (filtro em `aplicarPeriodo`), mas mantém todas as redes, os Stories, as linhas repetidas e a coluna `Rede Local Post`. Texto vai como string inline, então `=...` nunca vira fórmula.
 - Contrato: cada linha é um array na ordem de `manifest.colunas` (`config.COLUNAS_SAIDA`). Mudou a ordem, muda o `app.js` junto.
 - Monta o DOM com `textContent` (sem `innerHTML`); links só `http(s)`.
 
