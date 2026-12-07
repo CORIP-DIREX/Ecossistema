@@ -6,7 +6,7 @@
 (() => {
   "use strict";
 
-  const POR_PAGINA = 100;
+  const POR_PAGINA = 20;
   const COLUNAS = [
     { id: "data", rotulo: "01 - Data", largura: 118, tipo: "data" },
     { id: "rede", rotulo: "02 - Rede", largura: 112 },
@@ -462,8 +462,8 @@
     const ate = estado.manifest.dados_ate;
     $("dados-ate").textContent = ate ? fmtDataLonga.format(dataUTC(ate)) : "—";
 
-    const [a, b] = presetPorId("90").faixa(hojeUTC());
-    estado.presetAplicado = "90";
+    const [a, b] = presetPorId("mes").faixa(hojeUTC()); // padrão: mês atual (dia 1 até hoje)
+    estado.presetAplicado = "mes";
     aplicarPeriodo(iso(a), iso(b));
   }
 
